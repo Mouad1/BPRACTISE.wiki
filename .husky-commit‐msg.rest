@@ -1,0 +1,47 @@
+# Get the commit message
+commit_msg=$(cat "$1")
+
+if ! echo "$commit_msg" | grep -qE "^(CPQ-[0-9]{3,4}|FIX|DOC|TEST|CI|REFACTOR|UI|CONFIG):"; then
+  echo "\n❌ Commit message validation failed."
+  echo "❌ The commit message must follow one of the following patterns:"
+  echo "   - CPQ-xxx: <subject> (where xxx is a 3-4 digit number)"
+  echo "   - FIX: <subject>        // For bug fixes"
+  echo "   - TEST: <subject>       // For adding or modifying tests"
+  echo "   - CI: <subject>         // For CI/CD pipeline and automation changes"
+  echo "   - REFACTOR: <subject>   // For code refactoring without changing functionality"
+  echo "   - UI: <subject>         // For UI-specific changes, components and visual improvements"
+  echo "   - CONFIG: <subject>     // For project configuration changes (tsconfig, eslint, commitlint...)"
+  echo "   - DOC: <subject>        // For documentation updates or improvements"
+
+  
+  # Extract what they actually typed
+  first_word=$(echo "$commit_msg" | awk '{print $1}')
+  echo "\n❌ Your commit message starts with \"$first_word\" which doesn't match any of the required formats."
+  echo "❌ Did you forget to add a ticket number (CPQ-xxxx:) or commit type (FIX:, DOC: etc.)?"
+  
+  echo "\nExamples of valid commit messages:"
+  echo "✅ CPQ-123: Implement new feature"
+  echo "✅ CPQ-1234: Fix authentication bug"
+  echo "✅ FIX: Resolve production issue"
+  echo "✅ TEST: Add unit tests for auth module"
+  echo "✅ CI: Update GitHub Actions workflow"
+  echo "✅ REFACTOR: Simplify login process"
+  echo "✅ UI: Redesign dashboard components"
+  echo "✅ CONFIG: Update TypeScript configuration"
+  echo "✅ DOC: Update API documentation"
+  echo "\n🔗 For more details on commit conventions, visit: https://github.com/conventional-changelog/commitlint/#what-is-commitlint"
+  exit 1
+fi
+
+if echo "$commit_msg" | grep -qE "^(CPQ-[0-9]{3,4}|FIX|DOC|TEST|CI|REFACTOR|UI|CONFIG):[^ ]"; then
+  echo "\n❌ Commit message validation failed."
+  echo "❌ You need to add a space after the colon."
+  echo "❌ Your message: \"$(echo "$commit_msg" | head -n1)\""
+  echo "✅ Correct format: \"$(echo "$commit_msg" | head -n1 | sed 's/:/: /')\""
+  exit 1
+fi
+
+# Run commitlint for more detailed validation
+npx --no -- commitlint --edit "$1" || {
+  exit 1
+}
